@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - Hide the panel and the marks behind one faint emoji. The emoji and the corner of the panel are chosen in the settings.
 

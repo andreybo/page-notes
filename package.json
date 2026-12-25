@@ -1,6 +1,6 @@
 {
   "name": "page-notes",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Leave notes right on your site while it runs on the dev server: select text or point at an element, write what to change. Every note is saved in your project as JSON and Markdown with the selector, classes, source file, CSS rules and styles, ready for you or a coding agent.",
   "keywords": ["annotations", "notes", "review", "feedback", "website-feedback", "comments", "dev-tools", "dev-server", "vite-plugin", "astro-integration", "astro-component", "withastro", "ai-agents", "claude-code", "cursor", "markdown", "design-review"],
   "license": "MIT",
