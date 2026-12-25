@@ -15,6 +15,7 @@
 3. Go on to the next page. Every note is saved at once in `page-notes/` in your project.
 
 **Notes** lists them all: go to one, delete one or all of them, or open their folder on your computer.
+The dash hides everything but one faint emoji in the corner; click it to come back. Pick the emoji and the corner in the settings.
 The page icon shows all notes as text, to copy or to export as `notes.md` or `notes.json`.
 
 <p align="center"><img alt="All notes as Markdown over the page, with the buttons Copy, Export .md and Export .json" src="https://raw.githubusercontent.com/andreybo/page-notes/main/docs/preview.jpg" width="820"></p>

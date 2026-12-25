@@ -11,7 +11,7 @@ export default `
 }
 *, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; border: 0 solid var(--line); }
 [hidden] { display: none !important; }
-button, input, textarea { font: inherit; color: inherit; background: none; border-radius: 8px; }
+button, input, select, textarea { font: inherit; color: inherit; background: none; border-radius: 8px; }
 button { cursor: pointer; }
 a { color: inherit; text-decoration: none; }
 :focus { outline: none; }
@@ -25,8 +25,9 @@ a { color: inherit; text-decoration: none; }
 .button.red { margin-left: auto; color: var(--red); }
 .soft { color: var(--soft); }
 .row { display: flex; gap: 4px; margin-top: 12px; }
-input { margin-top: 8px; }
-input, textarea { display: block; width: 100%; padding: 8px; background: var(--field); border-width: 1px; }
+input, select { margin-top: 8px; }
+input, select, textarea { display: block; width: 100%; padding: 8px; background: var(--field); border-width: 1px; }
+select { height: 38px; }
 textarea { height: 96px; resize: vertical; }
 
 .bar { position: fixed; right: 16px; bottom: 16px; display: flex; align-items: center; gap: 4px; padding: 6px; }
@@ -59,6 +60,8 @@ a.button { color: inherit; border-radius: 8px; }
 .list label { display: block; }
 .list .choice { display: flex; align-items: center; gap: 8px; padding: 4px 8px; }
 .list input[type=radio] { width: 16px; height: 16px; margin: 0; accent-color: var(--main); }
+.pair { display: flex; align-items: flex-end; }
+.pair label { flex: 1; min-width: 0; }
 .preview { width: 720px; }
 .preview textarea { height: calc(60vh - 72px); font: 12px/18px ui-monospace, monospace; resize: none; }
 .preview .row { flex-wrap: wrap; margin-top: 8px; }
@@ -67,6 +70,14 @@ a.button { color: inherit; border-radius: 8px; }
 .list .item .icon { flex: none; width: 32px; height: 32px; padding: 0; }
 .list .foot { position: sticky; bottom: -8px; margin: 8px -8px -8px; padding: 8px; background: var(--card); border-top-width: 1px; }
 .preview .row { padding: 0; }
+
+.dot { position: fixed; right: 16px; bottom: 16px; display: none; width: 40px; height: 40px; font-size: 24px; line-height: 40px; text-align: center; opacity: .5; }
+.dot:hover, .dot:focus-visible { opacity: 1; }
+.away > * { display: none !important; }
+.away > .dot { display: block !important; }
+.left > :is(.bar, .dot, .list, .toast) { right: auto; left: 16px; }
+.top > :is(.bar, .dot) { top: 16px; bottom: auto; }
+.top > :is(.list, .toast) { top: 76px; bottom: auto; }
 @media (prefers-reduced-motion: no-preference) {
   .card { animation: pop .12s ease-out; }
   @keyframes pop { from { opacity: 0; transform: translateY(4px); } }

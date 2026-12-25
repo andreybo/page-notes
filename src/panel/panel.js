@@ -15,6 +15,12 @@ const browserNotes = () => JSON.parse(localStorage.getItem(NOTES) ?? '[]');
 const NAME = 'page-notes:name';
 const SHOW = 'page-notes:show';
 const name = () => localStorage.getItem(NAME) ?? '';
+const HIDDEN = 'page-notes:hidden';
+const CORNER = 'page-notes:corner';
+const corner = () => (Object.hasOwn(words.corners, localStorage.getItem(CORNER)) ? localStorage.getItem(CORNER) : 'bottom right');
+const EMOJI = 'page-notes:emoji';
+/** There is no courgette among the emoji: the cucumber is the nearest. */
+const emoji = () => localStorage.getItem(EMOJI) || '🥒';
 
 /** Page text only ever becomes text nodes and attributes. */
 function h(tag, props = {}, ...children) {
@@ -36,6 +42,7 @@ function icon(...shapes) {
 }
 const PAGE = ['path', { d: 'M5 2.75h7l3.25 3.25v11.25H5zM7.5 8.5h5M7.5 11h5M7.5 13.5h3' }];
 const CROSS = ['path', { d: 'M6 6l8 8M14 6l-8 8' }];
+const DASH = ['path', { d: 'M5 10h10' }];
 // A ring, and the teeth as the dashes of a wider one.
 const COG = [['circle', { cx: 10, cy: 10, r: 5, 'stroke-width': 2.5 }], ['circle', { cx: 10, cy: 10, r: 7.5, 'stroke-width': 2.5, 'stroke-dasharray': '2.945 2.945' }]];
 
@@ -66,7 +73,25 @@ function start() {
   const iconButton = (title, picture, card, show) => h('button', { className: 'button icon', title, ariaLabel: title, onclick: () => (card.hidden ? show() : openList(false)) }, picture);
   const previewButton = iconButton(words.preview, icon(PAGE), preview, openPreview);
   const settingsButton = iconButton(words.settings, icon(...COG), settings, openSettings);
-  shadow.append(h('div', { className: 'root' }, marks, cover, outline, label, pick, form, list, settings, preview, toast, h('div', { className: 'card bar' }, markButton, listButton, previewButton, settingsButton)));
+  const hideButton = h('button', { className: 'button icon', title: words.hide, ariaLabel: words.hide, onclick: () => hide(true) }, icon(DASH));
+  const dot = h('button', { className: 'dot', title: words.unhide, ariaLabel: words.unhide, onclick: () => hide(false) });
+  const root = h('div', {}, marks, cover, outline, label, pick, form, list, settings, preview, toast, h('div', { className: 'card bar' }, markButton, listButton, previewButton, settingsButton, hideButton), dot);
+  shadow.append(root);
+
+  const isHidden = () => localStorage.getItem(HIDDEN) === 'yes';
+  /** The corner, the emoji, and whether only the emoji is seen (styles.js). */
+  function dress() {
+    root.className = `root ${corner()}${isHidden() ? ' away' : ''}`;
+    dot.textContent = emoji();
+  }
+  /** A form with words not saved yet comes back as it was. */
+  function hide(on) {
+    mark(false);
+    if (on) localStorage.setItem(HIDDEN, 'yes');
+    else localStorage.removeItem(HIDDEN);
+    dress();
+    (on ? dot : hideButton).focus({ preventScroll: true });
+  }
 
   const put = (element, { left, top, width, height }) => Object.assign(element.style, { left: `${left}px`, top: `${top}px` }, width !== undefined && { width: `${width}px`, height: `${height}px` });
   /** From the window to the host, wherever the page's own styles have put it. */
@@ -77,8 +102,9 @@ function start() {
   /** Beside `rect`, whole inside the window and clear of the bar. */
   function beside(element, rect) {
     element.hidden = false;
-    const below = rect.top + rect.height + 10;
-    const top = below + element.offsetHeight < innerHeight - 72 ? below : Math.max(10, rect.top - element.offsetHeight - 10);
+    const [least, most] = corner().startsWith('top') ? [72, innerHeight - 10] : [10, innerHeight - 72];
+    const below = Math.max(least, rect.top + rect.height + 10);
+    const top = below + element.offsetHeight < most ? below : Math.max(least, rect.top - element.offsetHeight - 10);
     put(element, fromHost({ left: Math.max(10, Math.min(rect.left, document.documentElement.clientWidth - element.offsetWidth - 10)), top }));
   }
   function say(...text) {
@@ -174,6 +200,9 @@ function start() {
     const place = (value, text) => h('label', { className: 'choice' }, h('input', { type: 'radio', name: 'place', value, checked: (value === 'browser') === inBrowser() }), text);
     settings.replaceChildren(...[
       h('label', {}, words.yourName, field),
+      h('div', { className: 'pair' },
+        h('label', {}, words.corner, h('select', { name: 'corner' }, ...Object.entries(words.corners).map(([value, text]) => h('option', { value, selected: value === corner() }, text)))),
+        h('label', {}, words.emoji, h('input', { name: 'emoji', maxLength: 32, value: emoji() }))),
       SERVED && h('p', { className: 'soft' }, words.place), SERVED && place('files', words.files), SERVED && place('browser', words.browser),
       h('div', { className: 'row' }, h('button', { className: 'button main' }, words.save), h('button', { className: 'button', type: 'button', onclick: () => openList(false) }, words.cancel)),
     ].filter(Boolean));
@@ -182,8 +211,12 @@ function start() {
   }
   settings.onsubmit = async (event) => {
     event.preventDefault();
-    const { author, place } = Object.fromEntries(new FormData(settings));
+    const { author, place, ...looks } = Object.fromEntries(new FormData(settings));
     localStorage.setItem(NAME, author.trim());
+    localStorage.setItem(CORNER, looks.corner);
+    // One sign, however many characters it is made of. An empty field brings the first one back.
+    localStorage.setItem(EMOJI, [...new Intl.Segmenter().segment(looks.emoji.trim())][0]?.segment ?? '');
+    dress();
     if (place === 'files' && inBrowser()) {
       // The files take over what the browser has gathered. The other way nothing moves: the files may be shared.
       try {
@@ -303,7 +336,7 @@ function start() {
   };
 
   document.addEventListener('pointerup', (event) => {
-    if (event.composedPath().includes(host)) return;
+    if (isHidden() || event.composedPath().includes(host)) return;
     // The selection is settled only after the event.
     setTimeout(() => {
       const selection = getSelection();
@@ -359,6 +392,7 @@ function start() {
   addEventListener('focus', () => ask());
   new ResizeObserver(later).observe(document.documentElement);
   new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  dress();
   draw();
   ask().then(later);
 }
