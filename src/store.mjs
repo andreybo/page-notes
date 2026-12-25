@@ -23,17 +23,19 @@ export function createStore(folder) {
     if (!existsSync(markdown) || readFileSync(markdown, 'utf8') !== text) write(markdown, text);
     return notes;
   }
+  function prepare() {
+    if (existsSync(folder)) return;
+    mkdirSync(folder, { recursive: true });
+    // Notes are private until somebody deletes this file.
+    writeFileSync(join(folder, '.gitignore'), '*\n');
+  }
   function save(notes) {
-    if (!existsSync(folder)) {
-      mkdirSync(folder, { recursive: true });
-      // Notes are private until somebody deletes this file.
-      writeFileSync(join(folder, '.gitignore'), '*\n');
-    }
+    prepare();
     write(json, `${JSON.stringify({ notes }, null, 2)}\n`);
     write(markdown, toMarkdown(notes));
     return notes;
   }
-  return { read, change: (body) => save(change(read(), body)) };
+  return { read, prepare, change: (body) => save(change(read(), body)) };
 }
 
 /** A change to a note already kept has no place; a new note must say where it stands. */

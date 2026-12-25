@@ -1,8 +1,8 @@
 // The list of notes, for the server and for the panel alike.
 
-/** `body` is what the panel asks for: { note } adds a note or changes the one with its id, { remove } takes one away. */
+/** `body` is what the panel asks for: { note } adds a note or changes the one with its id, { remove } takes away one id or a list of them. */
 export function change(notes, { note, remove }) {
-  if (remove) return notes.filter((one) => one.id !== remove);
+  if (remove) return notes.filter((one) => ![remove].flat().includes(one.id));
   // What the change does not name stays.
   if (notes.some((one) => one.id === note.id)) return notes.map((one) => (one.id === note.id ? { ...one, ...note } : one));
   return [...notes, { createdAt: new Date().toISOString(), ...note }];

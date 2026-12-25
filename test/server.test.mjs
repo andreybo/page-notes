@@ -16,7 +16,8 @@ export const note = {
 
 async function site(run) {
   const root = mkdtempSync(join(tmpdir(), 'page-notes-'));
-  const middleware = createMiddleware({ root });
+  const opened = [];
+  const middleware = createMiddleware({ root, open: async (folder) => opened.push(folder) });
   const server = createServer((req, res) => middleware(req, res, () => res.writeHead(404).end()));
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
   const origin = `http://127.0.0.1:${server.address().port}`;
@@ -25,7 +26,7 @@ async function site(run) {
     return { status: answer.status, ...(await answer.json()) };
   };
   try {
-    await run({ root, origin, send, get: async () => (await (await fetch(`${origin}${PATH}/notes`)).json()).notes, file: (name) => join(root, 'page-notes', name) });
+    await run({ root, opened, origin, send, get: async () => (await (await fetch(`${origin}${PATH}/notes`)).json()).notes, file: (name) => join(root, 'page-notes', name) });
   } finally {
     server.closeAllConnections();
     server.close();
@@ -47,6 +48,20 @@ test('a note is saved, changed and removed in both files', () => site(async ({ s
   assert.match(readFileSync(file('notes.md'), 'utf8'), /> Make it red/);
   assert.deepEqual((await send({ remove: 'a1' })).notes, []);
   assert.doesNotMatch(readFileSync(file('notes.md'), 'utf8'), /Make it/);
+}));
+
+test('many notes are removed at once, and only those named', () => site(async ({ send, get }) => {
+  for (const id of ['a1', 'b2', 'c3']) await send({ note: { ...note, id } });
+  assert.deepEqual((await send({ remove: ['a1', 'c3'] })).notes.map(({ id }) => id), ['b2']);
+  assert.equal((await get()).length, 1);
+}));
+
+test('the folder is opened, and made when there are no notes yet', () => site(async ({ send, opened, file, root }) => {
+  assert.equal((await send({ open: true }, { Origin: 'https://evil.example' })).status, 403);
+  assert.deepEqual(opened, []);
+  assert.equal((await send({ open: true })).status, 200);
+  assert.deepEqual(opened, [join(root, 'page-notes')]);
+  assert.ok(existsSync(file('.gitignore')));
 }));
 
 test('files are named from the root of the project', () => site(async ({ send, root }) => {
@@ -76,7 +91,7 @@ test('a broken file is told about and never written over', () => site(async ({ s
 }));
 
 test('what is not a note is refused', () => site(async ({ send, get, origin }) => {
-  for (const body of ['', 'x', 'null', {}, { note: null }, { note: { ...note, note: ' ' } }, { note: { ...note, author: '' } }, { note: { ...note, page: undefined } }, { note: { id: 'new', note: 'x', author: 'y' } }]) assert.equal((await send(body)).status, 400, JSON.stringify(body));
+  for (const body of ['', 'x', 'null', {}, { note: null }, { remove: [] }, { remove: [1] }, { open: 'x' }, { note: { ...note, note: ' ' } }, { note: { ...note, author: '' } }, { note: { ...note, page: undefined } }, { note: { id: 'new', note: 'x', author: 'y' } }]) assert.equal((await send(body)).status, 400, JSON.stringify(body));
   assert.equal((await send('x'.repeat(1_100_000))).status, 413);
   assert.deepEqual(await get(), []);
   assert.equal((await fetch(`${origin}/other`)).status, 404);

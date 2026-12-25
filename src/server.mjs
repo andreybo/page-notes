@@ -1,12 +1,13 @@
 // The address of the notes, as a middleware for any Node server (Vite, Connect, Express, node:http):
 //   GET  /__page-notes/panel.js   the panel, with the files beside it that it imports
 //   GET  /__page-notes/notes      all notes
-//   POST /__page-notes/notes      { note } to save one | { remove: id }
+//   POST /__page-notes/notes      { note } to save one | { remove: id or [ids] } | { open: true } to show their folder
 // It writes into the project, and what it writes may be read by an agent. So it answers only pages of this computer:
 // a site open in another tab, or a name that was made to point at this address, gets 403.
 import { readFileSync } from 'node:fs';
 import { isIP } from 'node:net';
 import { resolve } from 'node:path';
+import { openFolder } from './open.mjs';
 import { createStore, isNote } from './store.mjs';
 
 export const PATH = '/__page-notes';
@@ -39,7 +40,11 @@ export function mayAsk({ host = '', origin, method = 'GET', allowedHosts = [] })
   return from.host === host || isLoopback(name) || allowedHosts.includes(name);
 }
 
-export function createMiddleware({ root = process.cwd(), dir = 'page-notes', allowedHosts = [] } = {}) {
+/** Did the request come from the computer the server runs on? By its network address too, both ends are then the same. */
+const isHere = ({ remoteAddress = '', localAddress }) => remoteAddress === localAddress || isLoopback(remoteAddress.replace(/^::ffff:/, ''));
+
+/** `open` is there for the tests. */
+export function createMiddleware({ root = process.cwd(), dir = 'page-notes', allowedHosts = [], open = openFolder } = {}) {
   const folder = resolve(root, dir);
   const store = createStore(folder);
   const base = `${resolve(root).replaceAll('\\', '/')}/`.toLowerCase();
@@ -88,12 +93,20 @@ export function createMiddleware({ root = process.cwd(), dir = 'page-notes', all
       try {
         sent = JSON.parse(Buffer.concat(chunks).toString('utf8'));
       } catch {}
-      if (sent?.remove && typeof sent.remove === 'string') return tell(store.change({ remove: sent.remove }));
+      if (sent?.open === true) {
+        // A phone would only make a window pop up on a computer somewhere else.
+        if (!isHere(req.socket)) return answer(403, { error: 'The folder is on another computer.' });
+        store.prepare();
+        await open(folder);
+        return answer(200, {});
+      }
+      const gone = [sent?.remove].flat();
+      if (gone.length && gone.every((id) => id && typeof id === 'string')) return tell(store.change({ remove: gone }));
       if (!isNote(sent?.note, store.read().some((note) => note.id === sent?.note?.id))) return answer(400, { error: 'Not a note' });
       return tell(store.change({ note: shorten(sent.note) }));
     } catch (error) {
       console.error(`[page-notes] ${folder}: ${error.message}`);
-      return answer(500, { error: `${dir}/notes.json: ${error.message}` });
+      return answer(500, { error: `${dir}: ${error.message}` });
     }
   };
 }

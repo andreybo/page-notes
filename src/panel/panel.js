@@ -35,6 +35,7 @@ function icon(...shapes) {
   return svg;
 }
 const PAGE = ['path', { d: 'M5 2.75h7l3.25 3.25v11.25H5zM7.5 8.5h5M7.5 11h5M7.5 13.5h3' }];
+const CROSS = ['path', { d: 'M6 6l8 8M14 6l-8 8' }];
 // A ring, and the teeth as the dashes of a wider one.
 const COG = [['circle', { cx: 10, cy: 10, r: 5, 'stroke-width': 2.5 }], ['circle', { cx: 10, cy: 10, r: 7.5, 'stroke-width': 2.5, 'stroke-dasharray': '2.945 2.945' }]];
 
@@ -107,7 +108,7 @@ function start() {
       draw();
       return true;
     } catch (error) {
-      if (body) say(words.unsaved, error.message);
+      if (body) say(body.note ? words.unsaved : words.failed, error.message);
       return false;
     }
   }
@@ -115,12 +116,28 @@ function start() {
   function draw() {
     listButton.replaceChildren(words.notes, h('span', { className: 'count' }, String(notes.length)));
     const paths = [...new Set(notes.map((note) => note.page.path))];
-    list.replaceChildren(...(notes.length ? paths.flatMap((path) => [
+    list.replaceChildren(...[...(notes.length ? paths.flatMap((path) => [
       h('h2', {}, path),
-      ...notes.filter((note) => note.page.path === path).map((note) => h('a', { href: note.page.url, onclick: (event) => go(event, note) },
-        h('span', { className: 'soft' }, `${notes.indexOf(note) + 1}. `), note.note, note.author && h('span', { className: 'soft' }, ` · ${note.author}`))),
-    ]) : [h('p', { className: 'soft' }, words.empty)]));
+      ...notes.filter((note) => note.page.path === path).map((note) => h('div', { className: 'item' }, h('a', { href: note.page.url, onclick: (event) => go(event, note) },
+        h('span', { className: 'soft' }, `${notes.indexOf(note) + 1}. `), note.note, note.author && h('span', { className: 'soft' }, ` · ${note.author}`)),
+      h('button', { className: 'button icon', title: words.remove, ariaLabel: `${words.remove}: ${note.note}`, onclick: () => remove([note.id]) }, icon(CROSS)))),
+    ]) : [h('p', { className: 'soft' }, words.empty)]),
+    (notes.length || !inBrowser()) && h('div', { className: 'row foot' },
+      !inBrowser() && h('button', { className: 'button', onclick: openFolder }, words.openFolder),
+      notes.length && h('button', { className: 'button red', onclick: () => { if (confirm(`${words.sure} ${notes.length}`)) remove(notes.map((note) => note.id)); } }, words.removeAll)),
+    ].filter(Boolean));
     drawMarks();
+  }
+  /** By their ids, so that a note somebody else has just added is not lost with the rest. */
+  async function remove(ids) {
+    if (await ask({ remove: ids }) && ids.includes(draft?.id)) closeForm();
+  }
+  async function openFolder() {
+    try {
+      await keep({ open: true }, false);
+    } catch (error) {
+      say(words.failed, error.message);
+    }
   }
   function drawMarks() {
     marks.replaceChildren(...notes.flatMap((note, index) => {
@@ -214,7 +231,7 @@ function start() {
       h('p', { className: 'quote' }, note.selection.text || words.noText),
       area, !note.id && !name() && nameField(), note.author && note.author !== name() && h('p', { className: 'soft' }, note.author),
       h('div', { className: 'row' }, h('button', { className: 'button main' }, words.save), h('button', { className: 'button', type: 'button', onclick: closeForm }, words.cancel),
-        note.id && h('button', { className: 'button red', type: 'button', onclick: async () => { if (await ask({ remove: note.id })) closeForm(); } }, words.remove)),
+        note.id && h('button', { className: 'button red', type: 'button', onclick: () => remove([note.id]) }, words.remove)),
     ].filter(Boolean));
     beside(form, rect);
     area.focus({ preventScroll: true });

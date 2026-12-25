@@ -52,6 +52,8 @@ a.button { color: inherit; border-radius: 8px; }
 .list { max-height: 60vh; padding: 8px; overflow-y: auto; }
 .list h2 { padding: 8px 8px 4px; font: 12px/16px ui-monospace, monospace; color: var(--soft); overflow-wrap: anywhere; }
 .list a { display: block; padding: 6px 8px; overflow-wrap: anywhere; border-radius: 8px; }
+.list .item { display: flex; align-items: flex-start; }
+.list .item a { flex: 1; min-width: 0; }
 .list a:hover { background: var(--hover); }
 .list p, .list label { padding: 8px; }
 .list label { display: block; }
@@ -62,6 +64,8 @@ a.button { color: inherit; border-radius: 8px; }
 .preview .row { flex-wrap: wrap; margin-top: 8px; }
 .list .button { display: inline-flex; padding: 0 12px; }
 .list .row { padding: 0 8px 8px; }
+.list .item .icon { flex: none; width: 32px; height: 32px; padding: 0; }
+.list .foot { position: sticky; bottom: -8px; margin: 8px -8px -8px; padding: 8px; background: var(--card); border-top-width: 1px; }
 .preview .row { padding: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .card { animation: pop .12s ease-out; }

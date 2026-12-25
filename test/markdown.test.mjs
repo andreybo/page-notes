@@ -37,4 +37,5 @@ test('a list is changed without touching the old one', () => {
   assert.equal(list[0].note, 'x');
   assert.equal(change([], { note: { id: 'b', createdAt: 'then' } })[0].createdAt, 'then', 'a note moved from a browser keeps its time');
   assert.deepEqual(change(changed, { remove: 'a' }), []);
+  assert.deepEqual(change([{ id: 'a' }, { id: 'b' }, { id: 'c' }], { remove: ['a', 'c'] }), [{ id: 'b' }]);
 });
