@@ -1,0 +1,26 @@
+{
+  "name": "page-notes",
+  "version": "0.1.0",
+  "description": "Leave notes right on your site while it runs on the dev server: select text or point at an element, write what to change. Every note is saved in your project as JSON and Markdown with the selector, classes, source file, CSS rules and styles, ready for you or a coding agent.",
+  "keywords": ["annotations", "notes", "review", "feedback", "website-feedback", "comments", "dev-tools", "dev-server", "vite-plugin", "astro-integration", "astro-component", "withastro", "ai-agents", "claude-code", "cursor", "markdown", "design-review"],
+  "license": "MIT",
+  "author": "Andrew Bro",
+  "repository": { "type": "git", "url": "git+https://github.com/andreybo/page-notes.git" },
+  "homepage": "https://github.com/andreybo/page-notes#readme",
+  "bugs": "https://github.com/andreybo/page-notes/issues",
+  "type": "module",
+  "exports": {
+    ".": { "types": "./src/index.d.mts", "default": "./src/index.mjs" },
+    "./vite": { "types": "./src/vite.d.mts", "default": "./src/vite.mjs" },
+    "./astro": { "types": "./src/astro.d.mts", "default": "./src/astro.mjs" },
+    "./package.json": "./package.json"
+  },
+  "bin": { "page-notes": "bin/page-notes.mjs" },
+  "files": ["bin", "src", "CHANGELOG.md"],
+  "engines": { "node": ">=20" },
+  "sideEffects": false,
+  "scripts": {
+    "test": "node --test",
+    "prepublishOnly": "npm test"
+  }
+}
